@@ -1,0 +1,4 @@
+/* RECEPTIONIST SPECIFIC CSS */
+.pending-card {
+    border-top: 4px solid var(--secondary);
+}

@@ -1,0 +1,56 @@
+/* DOCTOR SPECIFIC CSS */
+.doctor-card {
+    border-top: 4px solid var(--tertiary);
+}
+
+.flex-col-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.consultation-active {
+    width: 100%;
+    margin-top: 1rem;
+    text-align: center;
+}
+
+.patient-avatar {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    background: #F3F4F6;
+    width: 80px;
+    height: 80px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.consultation-active h4 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+.consultation-active .phone { font-family: monospace; color: var(--text-muted); margin-bottom: 1.5rem; }
+.problem-box {
+    background: #F9FAFB;
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    border-radius: 12px;
+    text-align: left;
+    margin-bottom: 1.5rem;
+}
+
+.problem-box strong {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.btn-complete {
+    background: var(--tertiary);
+    color: white;
+    padding: 0.875rem 1.5rem;
+}
+
+.btn-complete:hover {
+    background: #7C3AED;
+}

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clinic Dashboard - Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div class="page-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+    
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      // Mock database
+      const USERS = {
+        "ayush@gmail.com": { password: "1234", role: "patient", name: "Ayush (Patient)" },
+        "pradumn@gmail.com": { password: "1234", role: "receptionist", name: "Pradumn (Receptionist)" },
+        "shresth@gmail.com": { password: "1234", role: "doctor", name: "Dr. Shresth" }
+      };
+
+      function App() {
+        // Auth State
+        const [currentUser, setCurrentUser] = useState(null);
+
+        // App States
+        const [pendingRequests, setPendingRequests] = useState([]);
+        const [queue, setQueue] = useState([]);
+        const [currentToken, setCurrentToken] = useState(null);
+        const [tokenCounter, setTokenCounter] = useState(1);
+
+        // Handlers
+        const handleLogin = (email, password) => {
+          const user = USERS[email];
+          if (user && user.password === password) {
+            setCurrentUser({ email, ...user });
+            return true;
+          }
+          return false;
+        };
+
+        const handleLogout = () => {
+          setCurrentUser(null);
+        };
+
+        const addPendingRequest = (requestData) => {
+          const newRequest = {
+            id: Date.now(),
+            ...requestData,
+          };
+          setPendingRequests([...pendingRequests, newRequest]);
+        };
+
+        const approveRequest = (id) => {
+          const request = pendingRequests.find((req) => req.id === id);
+          if (!request) return;
+
+          const newToken = {
+            ...request,
+            tokenNumber: tokenCounter,
+          };
+
+          setQueue([...queue, newToken]);
+          setPendingRequests(pendingRequests.filter((req) => req.id !== id));
+          setTokenCounter(tokenCounter + 1);
+        };
+
+        const callNextPatient = () => {
+          if (queue.length === 0) return;
+          
+          setCurrentToken(queue[0]);
+          setQueue(queue.slice(1));
+        };
+
+        const clearCurrentToken = () => {
+          setCurrentToken(null);
+        };
+
+        // Views Routing
+        if (!currentUser) {
+          return <LoginView onLogin={handleLogin} />;
+        }
+
+        if (currentUser.role === "patient") {
+          return (
+            <PatientView 
+              user={currentUser}
+              onLogout={handleLogout} 
+              onSubmitRequest={addPendingRequest} 
+              queue={queue}
+              currentToken={currentToken}
+            />
+          );
+        }
+
+        if (currentUser.role === "receptionist") {
+          return (
+            <ReceptionistView 
+              user={currentUser}
+              onLogout={handleLogout} 
+              pendingRequests={pendingRequests}
+              queue={queue}
+              currentToken={currentToken}
+              onApprove={approveRequest}
+              onCallNext={callNextPatient}
+            />
+          );
+        }
+
+        if (currentUser.role === "doctor") {
+            return (
+              <DoctorView 
+                user={currentUser}
+                onLogout={handleLogout} 
+                queue={queue}
+                currentToken={currentToken}
+                onComplete={clearCurrentToken}
+              />
+            );
+        }
+
+        return null;
+      }
+
+      function LoginView({ onLogin }) {
+          const [email, setEmail] = useState("");
+          const [password, setPassword] = useState("");
+          const [error, setError] = useState("");
+
+          const handleSubmit = (e) => {
+              e.preventDefault();
+              setError("");
+
+              const success = onLogin(email, password);
+              if (!success) {
+                  setError("Invalid email or password.");
+              }
+          };
+
+          const fillMock = (roleMock) => {
+            setEmail(roleMock);
+            setPassword("1234");
+          };
+
+          return (
+              <main className="app-shell home-view">
+                  <header className="hero fade-in-up">
+                    <p className="badge">Clinic Automation</p>
+                    <h1>Clinic Token Management System</h1>
+                    <p>Login to access your personalized portal.</p>
+                  </header>
+
+                  <section className="card login-card fade-in-up delay-1">
+                      <h2>Welcome Back 👋</h2>
+                      
+                      <form onSubmit={handleSubmit} className="auth-form">
+                          <label>
+                              Email Address
+                              <input 
+                                type="email" 
+                                value={email} 
+                                onChange={(e) => setEmail(e.target.value)} 
+                                placeholder="name@domain.com" 
+                                required 
+                              />
+                          </label>
+
+                          <label>
+                              Password
+                              <input 
+                                type="password" 
+                                value={password} 
+                                onChange={(e) => setPassword(e.target.value)} 
+                                placeholder="••••••••" 
+                                required 
+                              />
+                          </label>
+
+                          {error && <p className="error-text slide-in-bottom">{error}</p>}
+
+                          <button type="submit" className="btn-primary w-full">Sign In</button>
+                      </form>
+
+                      <div className="login-hint mt-6">
+                            <p className="subtitle" style={{marginBottom: '0.5rem', fontSize: '0.9rem'}}>Quick Login Commands (Test Only)</p>
+                            <div className="mock-buttons">
+                                <button className="btn-secondary btn-sm" onClick={() => fillMock("ayush@gmail.com")}>Patient</button>
+                                <button className="btn-secondary btn-sm" onClick={() => fillMock("pradumn@gmail.com")}>Receptionist</button>
+                                <button className="btn-secondary btn-sm" onClick={() => fillMock("shresth@gmail.com")}>Doctor</button>
+                            </div>
+                      </div>
+                  </section>
+              </main>
+          );
+      }
+
+      function PatientView({ user, onLogout, onSubmitRequest, queue, currentToken }) {
+        const [name, setName] = useState("");
+        const [phone, setPhone] = useState("");
+        const [problem, setProblem] = useState("");
+        const [submitted, setSubmitted] = useState(false);
+
+        useEffect(() => {
+          setSubmitted(false);
+        }, []);
+
+        const handleSubmit = (e) => {
+          e.preventDefault();
+          if (!name || !phone || !problem) return;
+          
+          onSubmitRequest({ name, phone, problem, requester: user.email });
+          setSubmitted(true);
+          
+          setName("");
+          setPhone("");
+          setProblem("");
+        };
+
+        return (
+          <main className="app-shell slide-in-right">
+            <header className="dashboard-header">
+                <div>
+                   <h2 style={{color: "var(--primary)"}}>Patient Portal</h2>
+                   <p className="subtitle">Logged in as: {user.name}</p>
+                </div>
+                <button className="btn-text" onClick={onLogout}>Logout 👋</button>
+            </header>
+            
+            <div className="dashboard-grid patient-grid">
+              <section className="card form-card">
+                <h2>Request Token</h2>
+                <p className="subtitle">Fill the details to get your token.</p>
+                
+                {submitted ? (
+                  <div className="success-message fade-in">
+                    <div className="success-icon">✅</div>
+                    <h3>Request Submitted!</h3>
+                    <p>The receptionist will review and approve your token shortly.</p>
+                    <button className="btn-secondary mt-4" onClick={() => setSubmitted(false)}>Book Another</button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="booking-form">
+                    <label>
+                      Patient Name
+                      <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. John Doe" required />
+                    </label>
+                    
+                    <label>
+                      Phone Number
+                      <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 9876543210" required />
+                    </label>
+
+                    <label>
+                      Problem / Reason for Visit
+                      <textarea value={problem} onChange={e => setProblem(e.target.value)} placeholder="Briefly describe your issue..." rows={3} required></textarea>
+                    </label>
+                    
+                    <button type="submit" className="btn-primary w-full">Submit Request</button>
+                  </form>
+                )}
+              </section>
+
+              <section className="queue-section">
+                  <QueueDisplay queue={queue} currentToken={currentToken} />
+              </section>
+            </div>
+          </main>
+        );
+      }
+
+      function ReceptionistView({ user, onLogout, pendingRequests, queue, currentToken, onApprove, onCallNext }) {
+        return (
+          <main className="app-shell slide-in-left">
+            <header className="dashboard-header">
+                <div>
+                   <h2 style={{color: "var(--secondary)"}}>Receptionist Portal</h2>
+                   <p className="subtitle">Logged in as: {user.name}</p>
+                </div>
+                <div className="flex gap-4 items-center">
+                    <Controls onCallNext={onCallNext} isQueueEmpty={queue.length === 0} />
+                    <button className="btn-text" style={{margin: 0, padding: 0}} onClick={onLogout}>Logout 👋</button>
+                </div>
+            </header>
+
+            <div className="dashboard-grid">
+              <section className="card pending-card">
+                <div className="card-header">
+                  <h3>Pending Requests</h3>
+                  <span className="count-badge">{pendingRequests.length}</span>
+                </div>
+                
+                <div className="list-container">
+                  {pendingRequests.length === 0 ? (
+                    <p className="empty-state">No pending requests at the moment.</p>
+                  ) : (
+                    pendingRequests.map(req => (
+                      <div key={req.id} className="list-item fade-in-up">
+                        <div className="item-details">
+                          <h4>{req.name}</h4>
+                          <p className="phone">📞 {req.phone}</p>
+                          <p className="problem">{req.problem}</p>
+                        </div>
+                        <button className="btn-approve" onClick={() => onApprove(req.id)}>Approve</button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+
+              <section className="queue-section">
+                  <QueueDisplay queue={queue} currentToken={currentToken} />
+              </section>
+            </div>
+          </main>
+        );
+      }
+
+      function DoctorView({ user, onLogout, queue, currentToken, onComplete }) {
+        return (
+          <main className="app-shell slide-in-right">
+            <header className="dashboard-header">
+                <div>
+                   <h2 style={{color: "#8B5CF6"}}>Doctor Portal</h2>
+                   <p className="subtitle">Logged in as: {user.name}</p>
+                </div>
+                <button className="btn-text" onClick={onLogout}>Logout 👋</button>
+            </header>
+
+            <div className="dashboard-grid">
+              <section className="card doctor-card flex-col-center">
+                 <h3>Consultation Status</h3>
+                 {currentToken ? (
+                     <div className="consultation-active zoom-in">
+                        <div className="patient-avatar">👤</div>
+                        <h4>{currentToken.name}</h4>
+                        <p className="phone">📞 {currentToken.phone}</p>
+                        <div className="problem-box">
+                            <strong>Reason for Visit:</strong>
+                            <p>{currentToken.problem}</p>
+                        </div>
+                        <button className="btn-complete w-full mt-4" onClick={onComplete}>✅ Complete Consultation</button>
+                     </div>
+                 ) : (
+                     <div className="empty-state">
+                         <div className="success-icon" style={{filter: 'grayscale(1)', opacity: 0.5}}>🩺</div>
+                         <p>No active consultation.</p>
+                         <p style={{fontSize: '0.85rem', marginTop: '0.5rem'}}>Wait for the receptionist to call the next patient.</p>
+                     </div>
+                 )}
+              </section>
+
+              <section className="queue-section">
+                  <QueueDisplay queue={queue} currentToken={currentToken} />
+              </section>
+            </div>
+          </main>
+        );
+      }
+
+      function QueueDisplay({ queue, currentToken }) {
+        return (
+          <div className="queue-components">
+              <div className="card current-token-card">
+                  <h3>Current Token</h3>
+                  <div className="token-display">
+                      {currentToken ? (
+                          <div className="active-token zoom-in">
+                              <span className="token-number">{currentToken.tokenNumber}</span>
+                              <div className="token-info">
+                                  <h4>{currentToken.name}</h4>
+                                  <p>{currentToken.problem}</p>
+                              </div>
+                          </div>
+                      ) : (
+                          <p className="empty-state">No active patient</p>
+                      )}
+                  </div>
+              </div>
+
+              <div className="card waiting-card">
+                  <div className="card-header">
+                      <h3>Waiting Tokens</h3>
+                      <span className="count-badge">{queue.length}</span>
+                  </div>
+                  <div className="list-container queue-list">
+                      {queue.length === 0 ? (
+                          <p className="empty-state">Queue is empty.</p>
+                      ) : (
+                          queue.map((item, index) => {
+                              // Formula: Position in Queue × 10 minutes
+                              const waitTime = (index + 1) * 10;
+                              return (
+                                  <div key={item.tokenNumber} className="list-item queue-item fade-in-up" style={{ animationDelay: `${index * 0.05}s` }}>
+                                      <div className="queue-item-left">
+                                          <span className="queue-number">#{item.tokenNumber}</span>
+                                          <div className="item-details">
+                                              <h4>{item.name}</h4>
+                                          </div>
+                                      </div>
+                                      <div className="wait-time">
+                                          <span className="time-icon">⏳</span>
+                                          <span>~{waitTime}m</span>
+                                      </div>
+                                  </div>
+                              );
+                          })
+                      )}
+                  </div>
+              </div>
+          </div>
+        );
+      }
+
+      function Controls({ onCallNext, isQueueEmpty }) {
+        return (
+          <div className="controls">
+            <button 
+              className="btn-call-next" 
+              onClick={onCallNext} 
+              disabled={isQueueEmpty}
+            >
+              🔊 Call Next Patient
+            </button>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

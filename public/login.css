@@ -1,0 +1,111 @@
+/* TOP NAV */
+.top-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+}
+
+.btn-register-clinic {
+    background: var(--primary);
+    color: white;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: all 0.2s;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    white-space: nowrap;
+}
+
+.btn-register-clinic:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+}
+
+.btn-signup-link {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    padding: 0.25rem;
+    transition: color 0.2s;
+}
+
+.btn-signup-link:hover {
+    color: var(--primary);
+}
+
+/* Offset content below fixed nav */
+.home-view {
+    padding-top: 5rem;
+}
+
+.login-card {
+    max-width: 400px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: left;
+}
+
+.login-card h2 {
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+    color: var(--text-main);
+}
+
+.auth-form {
+    margin-top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.login-hint {
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+}
+
+/* ROLE SELECTOR */
+.role-selector {
+    display: flex;
+    background: #E5E7EB;
+    padding: 0.25rem;
+    border-radius: 10px;
+    margin-bottom: 2rem;
+}
+
+.role-tab {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 0.75rem 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.role-tab:hover {
+    color: var(--text-main);
+}
+
+.role-tab.active {
+    background: var(--surface-solid);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
