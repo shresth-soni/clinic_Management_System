@@ -3,7 +3,8 @@
   --primary-hover: #4338CA;
   --secondary: #10B981;
   --secondary-hover: #059669;
-  --tertiary: #8B5CF6; /* Doctor theme */
+  --tertiary: #8B5CF6;
+  /* Doctor theme */
   --bg: #F3F4F6;
   --surface: rgba(255, 255, 255, 0.85);
   --surface-solid: #FFFFFF;
@@ -11,9 +12,9 @@
   --text-muted: #6B7280;
   --border: #E5E7EB;
   --radius: 16px;
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.05);
-  --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.08);
 }
 
 * {
@@ -70,8 +71,13 @@ body {
 }
 
 @keyframes float {
-  0% { transform: translateY(0) scale(1); }
-  100% { transform: translateY(30px) scale(1.05); }
+  0% {
+    transform: translateY(0) scale(1);
+  }
+
+  100% {
+    transform: translateY(30px) scale(1.05);
+  }
 }
 
 .app-shell {
@@ -112,7 +118,8 @@ h1 {
   letter-spacing: -0.025em;
 }
 
-.subtitle, .hero p {
+.subtitle,
+.hero p {
   color: var(--text-muted);
   font-size: 1.125rem;
 }
@@ -122,7 +129,7 @@ h1 {
   background: var(--surface);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255,255,255,0.4);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: var(--radius);
   padding: 2rem;
   box-shadow: var(--shadow-lg);
@@ -130,37 +137,37 @@ h1 {
 }
 
 .login-card {
-    max-width: 400px;
-    width: 100%;
-    margin: 0 auto;
-    text-align: left;
+  max-width: 400px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: left;
 }
 
 .login-card h2 {
-    margin-bottom: 1.5rem;
-    font-size: 1.5rem;
-    color: var(--text-main);
+  margin-bottom: 1.5rem;
+  font-size: 1.5rem;
+  color: var(--text-main);
 }
 
 .auth-form {
-    margin-top: 0;
+  margin-top: 0;
 }
 
 .login-hint {
-    border-top: 1px solid var(--border);
-    padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1.5rem;
 }
 
 .mock-buttons {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .btn-sm {
-    padding: 0.4rem 0.75rem;
-    font-size: 0.8rem;
-    border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  border-radius: 6px;
 }
 
 
@@ -181,7 +188,8 @@ label {
   color: var(--text-main);
 }
 
-input, textarea {
+input,
+textarea {
   font-family: inherit;
   padding: 0.875rem 1rem;
   border: 1px solid var(--border);
@@ -192,7 +200,8 @@ input, textarea {
   outline: none;
 }
 
-input:focus, textarea:focus {
+input:focus,
+textarea:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
@@ -249,11 +258,11 @@ button {
 }
 
 .mt-4 {
-    margin-top: 1rem;
+  margin-top: 1rem;
 }
 
 .mt-6 {
-    margin-top: 1.5rem;
+  margin-top: 1.5rem;
 }
 
 .btn-approve {
@@ -287,12 +296,13 @@ button {
 }
 
 .btn-complete {
-    background: #8B5CF6;
-    color: white;
-    padding: 0.875rem 1.5rem;
+  background: #8B5CF6;
+  color: white;
+  padding: 0.875rem 1.5rem;
 }
+
 .btn-complete:hover {
-    background: #7C3AED;
+  background: #7C3AED;
 }
 
 /* DASHBOARD LAYOUT */
@@ -320,9 +330,17 @@ button {
   padding-bottom: 1rem;
 }
 
-.flex { display: flex; }
-.gap-4 { gap: 1rem; }
-.items-center { align-items: center; }
+.flex {
+  display: flex;
+}
+
+.gap-4 {
+  gap: 1rem;
+}
+
+.items-center {
+  align-items: center;
+}
 
 /* LISTS & ITEMS */
 .card-header {
@@ -443,7 +461,7 @@ button {
   line-height: 1;
   display: block;
   margin-bottom: 0.5rem;
-  text-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
 .token-info h4 {
@@ -486,7 +504,8 @@ button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #D97706; /* Amber */
+  color: #D97706;
+  /* Amber */
   font-weight: 600;
   background: #FEF3C7;
   padding: 0.25rem 0.75rem;
@@ -496,55 +515,64 @@ button {
 
 /* DOCTOR SPECIFIC */
 .flex-col-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .consultation-active {
-    width: 100%;
-    margin-top: 1rem;
-    text-align: center;
+  width: 100%;
+  margin-top: 1rem;
+  text-align: center;
 }
 
 .patient-avatar {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    background: #F3F4F6;
-    width: 80px;
-    height: 80px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  background: #F3F4F6;
+  width: 80px;
+  height: 80px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
 }
 
-.consultation-active h4 { font-size: 1.5rem; margin-bottom: 0.25rem; }
-.consultation-active .phone { font-family: monospace; color: var(--text-muted); margin-bottom: 1.5rem; }
+.consultation-active h4 {
+  font-size: 1.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.consultation-active .phone {
+  font-family: monospace;
+  color: var(--text-muted);
+  margin-bottom: 1.5rem;
+}
+
 .problem-box {
-    background: #F9FAFB;
-    border: 1px solid var(--border);
-    padding: 1.5rem;
-    border-radius: 12px;
-    text-align: left;
-    margin-bottom: 1.5rem;
+  background: #F9FAFB;
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  border-radius: 12px;
+  text-align: left;
+  margin-bottom: 1.5rem;
 }
 
 .problem-box strong {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-    color: var(--text-muted);
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
 }
 
 /* MESSAGES */
 .error-text {
-    color: #DC2626;
-    background: #FEE2E2;
-    padding: 0.75rem;
-    border-radius: 8px;
-    font-size: 0.875rem;
-    text-align: center;
+  color: #DC2626;
+  background: #FEE2E2;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 .success-message {
@@ -568,53 +596,104 @@ button {
 }
 
 /* ANIMATIONS */
-.fade-in { animation: fadeIn 0.4s ease forwards; }
+.fade-in {
+  animation: fadeIn 0.4s ease forwards;
+}
+
 .fade-in-up {
   opacity: 0;
   animation: fadeInUp 0.5s ease forwards;
 }
+
 .slide-in-right {
   opacity: 0;
   animation: slideInRight 0.4s ease forwards;
 }
+
 .slide-in-left {
   opacity: 0;
   animation: slideInLeft 0.4s ease forwards;
 }
+
 .slide-in-bottom {
   opacity: 0;
   animation: slideInBottom 0.3s ease forwards;
 }
-.zoom-in { animation: zoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
 
-.delay-1 { animation-delay: 0.1s; }
+.zoom-in {
+  animation: zoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.delay-1 {
+  animation-delay: 0.1s;
+}
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideInRight {
-  from { opacity: 0; transform: translateX(30px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-30px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes slideInBottom {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes zoomIn {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

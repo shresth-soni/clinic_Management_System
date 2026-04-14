@@ -33,6 +33,7 @@ function LoginApp() {
                 setError(data.error || "Cannot find user.");
             } else {
                 localStorage.setItem("clinicUser", JSON.stringify(data.user));
+                localStorage.setItem("clinicToken", data.token); // Store JWT
                 window.location.href = REDIRECT[data.user.role];
             }
         } catch (err) {

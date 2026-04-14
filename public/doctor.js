@@ -19,6 +19,7 @@ function DoctorApp() {
 
     const logout = () => {
         localStorage.removeItem("clinicUser");
+        localStorage.removeItem("clinicToken");
         window.location.href = "index.html";
     };
 

@@ -16,11 +16,20 @@ function useClinicAPI() {
   });
   const [loading, setLoading] = useState(true);
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem("clinicToken");
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
+  };
+
   const fetchState = async () => {
     try {
-      const res = await fetch(`${API_BASE}/state`);
+      const res = await fetch(`${API_BASE}/state`, { headers: getAuthHeaders() });
+      if (res.status === 401 || res.status === 403) return; // Silent fail if not authed
       const result = await res.json();
-      setData(result);
+      if (res.ok) setData(result);
     } catch (err) {
       console.error("Failed to fetch clinic state:", err);
     } finally {
@@ -38,7 +47,7 @@ function useClinicAPI() {
   const requestToken = async (patientData) => {
     await fetch(`${API_BASE}/request-token`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(patientData)
     });
     await fetchState();
@@ -47,19 +56,25 @@ function useClinicAPI() {
   const approveToken = async (id) => {
     await fetch(`${API_BASE}/approve-token`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ id })
     });
     await fetchState();
   };
 
   const callNext = async () => {
-    await fetch(`${API_BASE}/call-next`, { method: 'POST' });
+    await fetch(`${API_BASE}/call-next`, { 
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
     await fetchState();
   };
 
   const completeConsultation = async () => {
-    await fetch(`${API_BASE}/complete-consultation`, { method: 'POST' });
+    await fetch(`${API_BASE}/complete-consultation`, { 
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
     await fetchState();
   };
 
