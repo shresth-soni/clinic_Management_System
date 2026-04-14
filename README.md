@@ -1,6 +1,4 @@
-Here is a comprehensive `README.md` file for your GitHub repository based on your project's structure and backend code.
 
-```markdown
 # ClinicCare - Clinic Management System
 
 A web-based healthcare management system designed to streamline clinic operations. ClinicCare provides dedicated role-based interfaces for Patients, Receptionists, and Doctors, along with a robust queue and token management system.
