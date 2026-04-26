@@ -44,6 +44,7 @@ const clinicSchema = new mongoose.Schema({
   address: { type: String, required: true },
   phone: { type: String, required: true },
   doctorName: { type: String, required: true },
+  specialty: { type: String, default: 'General Practitioner' },
   registeredAt: { type: Date, default: Date.now }
 });
 
@@ -57,14 +58,19 @@ const otpSchema = new mongoose.Schema({
 
 const Otp = mongoose.model('Otp', otpSchema);
 
-// Keeping queue state in-memory primarily to match frontend polling style without changing entire architecture, 
-// but adding auth. In a full production rewrite, this would be a MongoDB collection.
-let clinicState = {
-  pendingRequests: [],
-  queue: [],
-  currentToken: null,
-  tokenCounter: 1
-};
+const appointmentSchema = new mongoose.Schema({
+  patientId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  clinicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Clinic', required: true },
+  name: { type: String, required: true },
+  phone: { type: String, required: true },
+  problem: { type: String, required: true },
+  status: { type: String, enum: ['pending', 'approved', 'active', 'completed', 'rejected'], default: 'pending' },
+  tokenNumber: { type: Number },
+  notes: { type: String },
+  createdAt: { type: Date, default: Date.now }
+});
+
+const Appointment = mongoose.model('Appointment', appointmentSchema);
 
 // =========================================
 // AUTH MIDDLEWARE
@@ -171,7 +177,7 @@ app.post('/api/register-patient', authLimiter, async (req, res) => {
 
 // POST register clinic
 app.post('/api/register-clinic', authLimiter, async (req, res) => {
-  const { clinicName, address, phone, doctorName, doctorEmail, doctorPassword, adminName, adminEmail, adminPassword } = req.body;
+  const { clinicName, address, phone, doctorName, specialty, doctorEmail, doctorPassword, adminName, adminEmail, adminPassword } = req.body;
   if (!clinicName || !address || !phone || !doctorName || !doctorEmail || !doctorPassword || !adminName || !adminEmail || !adminPassword) {
     return res.status(400).json({ error: 'All fields are required.' });
   }
@@ -201,7 +207,7 @@ app.post('/api/register-clinic', authLimiter, async (req, res) => {
     await Otp.deleteMany({ phone });
 
     const newClinic = new Clinic({
-      name: clinicName, address, phone, doctorName
+      name: clinicName, address, phone, doctorName, specialty: specialty || 'General Practitioner'
     });
     await newClinic.save();
 
@@ -270,8 +276,25 @@ app.post('/api/verify-otp', async (req, res) => {
 // GET clinics list
 app.get('/api/clinics', async (req, res) => {
   try {
-    const allClinics = await Clinic.find();
-    res.json(allClinics);
+    const allClinics = await Clinic.find().lean();
+    
+    // Add current queue info for each clinic
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const enrichedClinics = await Promise.all(allClinics.map(async (c) => {
+      const queueCount = await Appointment.countDocuments({ clinicId: c._id, status: 'approved', createdAt: { $gte: startOfDay } });
+      const currentActive = await Appointment.findOne({ clinicId: c._id, status: 'active', createdAt: { $gte: startOfDay } });
+      
+      return {
+        ...c,
+        queueLength: queueCount,
+        currentTokenNumber: currentActive ? currentActive.tokenNumber : null,
+        estimatedWaitTime: queueCount * 15 // Roughly 15 mins per pending patient
+      };
+    }));
+
+    res.json(enrichedClinics);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch clinics.' });
   }
@@ -281,58 +304,187 @@ app.get('/api/clinics', async (req, res) => {
 // QUEUE APIs (Protected)
 // =========================================
 
-app.get('/api/state', authenticateToken, (req, res) => {
-  res.json(clinicState);
+const getClinicState = async (clinicId) => {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const pendingRequests = await Appointment.find({ clinicId, status: 'pending', createdAt: { $gte: startOfDay } }).sort('createdAt');
+  const queue = await Appointment.find({ clinicId, status: 'approved', createdAt: { $gte: startOfDay } }).sort('tokenNumber');
+  const currentToken = await Appointment.findOne({ clinicId, status: 'active', createdAt: { $gte: startOfDay } });
+  
+  // Find highest token number for today
+  const highestToken = await Appointment.findOne({ clinicId, createdAt: { $gte: startOfDay }, tokenNumber: { $exists: true } }).sort('-tokenNumber');
+  const tokenCounter = highestToken ? highestToken.tokenNumber + 1 : 1;
+
+  // Retrieve my appointments
+  return {
+    pendingRequests: pendingRequests.map(a => ({ id: a._id, name: a.name, phone: a.phone, problem: a.problem, userId: a.patientId })),
+    queue: queue.map(a => ({ id: a._id, name: a.name, phone: a.phone, problem: a.problem, tokenNumber: a.tokenNumber, userId: a.patientId })),
+    currentToken: currentToken ? { id: currentToken._id, name: currentToken.name, phone: currentToken.phone, problem: currentToken.problem, tokenNumber: currentToken.tokenNumber, userId: currentToken.patientId } : null,
+    tokenCounter
+  };
+};
+
+app.get('/api/state', authenticateToken, async (req, res) => {
+  try {
+    let state = { pendingRequests: [], queue: [], currentToken: null, tokenCounter: 1 };
+    
+    if (req.user.role === 'receptionist' || req.user.role === 'doctor') {
+      state = await getClinicState(req.user.clinicId);
+    } else {
+      // Patient view: get their appointments and their currently queued token if exists for any clinic.
+      const appointments = await Appointment.find({ patientId: req.user.id })
+        .populate('clinicId', 'name address')
+        .sort('-createdAt');
+      
+      const activeCount = appointments.filter(a => a.status === 'approved' || a.status === 'active' || a.status === 'pending').length;
+      
+      // Let's attach general queue info for the clinic they are visiting recently if any active.
+      let clinicState = null;
+      if (appointments.length > 0 && activeCount > 0) {
+          const recentClinicId = appointments[0].clinicId._id;
+          clinicState = await getClinicState(recentClinicId);
+      }
+      
+      return res.json({ ...(clinicState || state), myAppointments: appointments.map(a => ({
+        id: a._id, name: a.name, phone: a.phone, problem: a.problem, status: a.status, tokenNumber: a.tokenNumber,
+        clinicName: a.clinicId ? a.clinicId.name : 'Unknown Clinic', notes: a.notes, createdAt: a.createdAt
+      })) });
+    }
+    
+    res.json(state);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch state' });
+  }
 });
 
-app.post('/api/request-token', authenticateToken, requireRole(['patient']), (req, res) => {
-  const { name, phone, problem } = req.body;
-  if (!name || !phone || !problem) {
+app.post('/api/request-token', authenticateToken, requireRole(['patient']), async (req, res) => {
+  const { clinicId, name, phone, problem } = req.body;
+  if (!name || !phone || !problem || !clinicId) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
-  const newRequest = {
-    id: Date.now(),
-    name, phone, problem,
-    requester: req.user.email,
-    userId: req.user.id
-  };
-  clinicState.pendingRequests.push(newRequest);
-  res.json({ success: true, request: newRequest });
+  
+  try {
+    const newAppointment = new Appointment({
+      patientId: req.user.id,
+      clinicId,
+      name, phone, problem,
+      status: 'pending'
+    });
+    await newAppointment.save();
+    res.json({ success: true, request: { id: newAppointment._id } });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to request token' });
+  }
 });
 
-app.post('/api/approve-token', authenticateToken, requireRole(['receptionist']), (req, res) => {
+app.post('/api/approve-token', authenticateToken, requireRole(['receptionist']), async (req, res) => {
   const { id } = req.body;
-  const requestIndex = clinicState.pendingRequests.findIndex(r => r.id === id);
-  if (requestIndex === -1) {
-    return res.status(404).json({ error: 'Request not found' });
+  try {
+    const appointment = await Appointment.findOne({ _id: id, clinicId: req.user.clinicId, status: 'pending' });
+    if (!appointment) return res.status(404).json({ error: 'Request not found' });
+
+    const state = await getClinicState(req.user.clinicId);
+    
+    appointment.status = 'approved';
+    appointment.tokenNumber = state.tokenCounter;
+    await appointment.save();
+
+    res.json({ success: true, token: { id: appointment._id, tokenNumber: appointment.tokenNumber } });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to approve token' });
   }
-  const request = clinicState.pendingRequests[requestIndex];
-  const newToken = { ...request, tokenNumber: clinicState.tokenCounter };
-  clinicState.queue.push(newToken);
-  clinicState.pendingRequests.splice(requestIndex, 1);
-  clinicState.tokenCounter++;
-  res.json({ success: true, token: newToken });
 });
 
-app.post('/api/call-next', authenticateToken, requireRole(['receptionist']), (req, res) => {
-  if (clinicState.queue.length === 0) {
-    return res.status(400).json({ error: 'Queue is empty' });
+app.post('/api/cancel-token', authenticateToken, requireRole(['patient']), async (req, res) => {
+  const { id } = req.body;
+  try {
+    // Only allow patients to cancel their own appointments if they are still pending or approved
+    const appointment = await Appointment.findOne({ _id: id, patientId: req.user.id });
+    if (!appointment) return res.status(404).json({ error: 'Appointment not found' });
+    
+    if (appointment.status === 'active' || appointment.status === 'completed') {
+      return res.status(400).json({ error: 'Cannot cancel an active or completed appointment.' });
+    }
+
+    appointment.status = 'rejected'; // Reusing 'rejected' status to mean "Cancelled by patient"
+    await appointment.save();
+    
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to cancel appointment.' });
   }
-  clinicState.currentToken = clinicState.queue.shift();
-  res.json({ success: true, currentToken: clinicState.currentToken });
 });
 
-app.post('/api/complete-consultation', authenticateToken, requireRole(['doctor']), (req, res) => {
-  if (!clinicState.currentToken) {
-    return res.status(400).json({ error: 'No active consultation' });
+app.post('/api/reject-token', authenticateToken, requireRole(['receptionist', 'doctor']), async (req, res) => {
+  const { id } = req.body;
+  try {
+    const appointment = await Appointment.findOne({ _id: id, clinicId: req.user.clinicId });
+    if (!appointment) return res.status(404).json({ error: 'Request not found' });
+
+    appointment.status = 'rejected';
+    await appointment.save();
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to reject token' });
   }
-  clinicState.currentToken = null;
-  res.json({ success: true });
 });
 
-app.post('/api/reset', authenticateToken, requireRole(['receptionist', 'doctor']), (req, res) => {
-  clinicState = { pendingRequests: [], queue: [], currentToken: null, tokenCounter: 1 };
-  res.json({ success: true });
+app.post('/api/call-next', authenticateToken, requireRole(['receptionist']), async (req, res) => {
+  try {
+    const currentActive = await Appointment.findOne({ clinicId: req.user.clinicId, status: 'active' });
+    if (currentActive) {
+      currentActive.status = 'completed';
+      await currentActive.save();
+    }
+
+    const state = await getClinicState(req.user.clinicId);
+    if (state.queue.length === 0) {
+      return res.status(400).json({ error: 'Queue is empty' });
+    }
+
+    const nextTokenId = state.queue[0].id;
+    const appointment = await Appointment.findById(nextTokenId);
+    appointment.status = 'active';
+    await appointment.save();
+
+    res.json({ success: true, currentToken: { id: appointment._id, tokenNumber: appointment.tokenNumber } });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to call next token' });
+  }
+});
+
+app.post('/api/complete-consultation', authenticateToken, requireRole(['doctor']), async (req, res) => {
+  const { notes } = req.body;
+  try {
+    const appointment = await Appointment.findOne({ clinicId: req.user.clinicId, status: 'active' });
+    if (!appointment) {
+      return res.status(400).json({ error: 'No active consultation' });
+    }
+    
+    appointment.status = 'completed';
+    if (notes) appointment.notes = notes;
+    await appointment.save();
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to complete consultation' });
+  }
+});
+
+app.post('/api/reset', authenticateToken, requireRole(['receptionist', 'doctor']), async (req, res) => {
+  try {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    
+    await Appointment.updateMany(
+      { clinicId: req.user.clinicId, createdAt: { $gte: startOfDay } },
+      { $set: { status: 'rejected' } } // Mark everything as rejected/cancelled for reset
+    );
+    
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to reset queue' });
+  }
 });
 
 const PORT = process.env.PORT || 3000;

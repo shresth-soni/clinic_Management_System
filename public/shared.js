@@ -12,7 +12,8 @@ function useClinicAPI() {
     pendingRequests: [],
     queue: [],
     currentToken: null,
-    tokenCounter: 1
+    tokenCounter: 1,
+    myAppointments: []
   });
   const [loading, setLoading] = useState(true);
 
@@ -62,6 +63,24 @@ function useClinicAPI() {
     await fetchState();
   };
 
+  const rejectToken = async (id) => {
+    await fetch(`${API_BASE}/reject-token`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ id })
+    });
+    await fetchState();
+  };
+
+  const cancelToken = async (id) => {
+    await fetch(`${API_BASE}/cancel-token`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ id })
+    });
+    await fetchState();
+  };
+
   const callNext = async () => {
     await fetch(`${API_BASE}/call-next`, { 
       method: 'POST',
@@ -70,21 +89,30 @@ function useClinicAPI() {
     await fetchState();
   };
 
-  const completeConsultation = async () => {
+  const completeConsultation = async (notes) => {
     await fetch(`${API_BASE}/complete-consultation`, { 
       method: 'POST',
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes })
     });
     await fetchState();
+  };
+
+  const getClinics = async () => {
+    const res = await fetch(`${API_BASE}/clinics`);
+    return await res.json();
   };
 
   return { 
     ...data, 
     loading, 
     requestToken, 
-    approveToken, 
+    approveToken,
+    rejectToken,
+    cancelToken,
     callNext, 
     completeConsultation,
+    getClinics,
     refresh: fetchState 
   };
 }
@@ -94,45 +122,40 @@ function useClinicAPI() {
  */
 function QueueDisplay({ queue, currentToken }) {
   return (
-    <div className="queue-components">
-        <div className="card current-token-card">
-            <h3>Current Token</h3>
-            <div className="token-display">
+    <div style={{display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)'}}>
+        <div className="card">
+            <h3 className="card-title">Current Token</h3>
+            <div style={{marginTop: 'var(--spacing-3)'}}>
                 {currentToken ? (
-                    <div className="active-token zoom-in">
-                        <span className="token-number">{currentToken.tokenNumber}</span>
-                        <div className="token-info">
-                            <h4>{currentToken.name}</h4>
-                            <p>{currentToken.problem}</p>
-                        </div>
+                    <div>
+                        <div style={{fontSize: '2rem', fontWeight: 'bold', marginBottom: 'var(--spacing-2)'}}>#{currentToken.tokenNumber}</div>
+                        <div className="item-title">{currentToken.name}</div>
+                        <div className="item-subtitle">{currentToken.problem}</div>
                     </div>
                 ) : (
-                    <p className="empty-state">No active patient</p>
+                    <div className="empty-state">No active patient</div>
                 )}
             </div>
         </div>
 
-        <div className="card waiting-card">
-            <div className="card-header">
-                <h3>Waiting Tokens</h3>
-                <span className="count-badge">{queue.length}</span>
+        <div className="card">
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-4)'}}>
+                <h3 className="card-title" style={{margin: 0}}>Waiting Tokens</h3>
+                <span style={{background: 'var(--color-primary)', color: 'white', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.875rem'}}>{queue.length}</span>
             </div>
-            <div className="list-container queue-list">
+            <div style={{display: 'flex', flexDirection: 'column', gap: 'var(--spacing-3)'}}>
                 {queue.length === 0 ? (
-                    <p className="empty-state">Queue is empty.</p>
+                    <div className="empty-state">Queue is empty.</div>
                 ) : (
                     queue.map((item, index) => {
                         const waitTime = (index + 1) * 10;
                         return (
-                            <div key={item.tokenNumber} className="list-item queue-item fade-in-up" style={{ animationDelay: `${index * 0.05}s` }}>
-                                <div className="queue-item-left">
-                                    <span className="queue-number">#{item.tokenNumber}</span>
-                                    <div className="item-details">
-                                        <h4>{item.name}</h4>
-                                    </div>
+                            <div key={item.tokenNumber} className="list-item" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                                <div style={{display: 'flex', alignItems: 'center', gap: 'var(--spacing-3)'}}>
+                                    <strong style={{fontSize: '1.25rem'}}>#{item.tokenNumber}</strong>
+                                    <div className="item-title">{item.name}</div>
                                 </div>
-                                <div className="wait-time">
-                                    <span className="time-icon">⏳</span>
+                                <div className="item-subtitle" style={{background: 'var(--color-bg-secondary)', padding: 'var(--spacing-1) var(--spacing-2)', borderRadius: 'var(--border-radius)'}}>
                                     <span>~{waitTime}m</span>
                                 </div>
                             </div>

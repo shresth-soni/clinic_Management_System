@@ -6,3 +6,145 @@
 .form-card {
     border-top: 4px solid var(--primary);
 }
+
+.clinic-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.clinic-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    text-align: left;
+}
+
+.clinic-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 15px rgba(0, 0, 0, 0.05);
+    border-color: var(--primary);
+}
+
+.clinic-card h3 {
+    color: #1e293b;
+    margin-bottom: 0.25rem;
+}
+
+.clinic-card .address {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-bottom: 1rem;
+}
+
+.clinic-card .doctor-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.clinic-card .doctor-info .avatar {
+    font-size: 1.5rem;
+}
+
+.clinic-card .doctor-info h4 {
+    font-size: 0.95rem;
+    margin-bottom: 0;
+}
+
+.clinic-card .doctor-info p {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.clinic-card .queue-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+}
+
+.queue-info .stat {
+    display: flex;
+    flex-direction: column;
+}
+
+.queue-info .stat strong {
+    font-size: 1.1rem;
+    color: var(--primary);
+}
+
+/* Live Tracker Header */
+.live-tracker {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 6px rgba(22, 163, 74, 0.05);
+}
+
+.live-tracker-info h3 {
+    color: #166534;
+    margin-bottom: 0.5rem;
+}
+
+.live-tracker-info p {
+    color: #15803d;
+    margin-bottom: 0.25rem;
+}
+
+.live-tracker-stats {
+    display: flex;
+    gap: 2rem;
+    text-align: center;
+}
+
+.live-tracker-stats .stat strong {
+    display: block;
+    font-size: 2rem;
+    color: #166534;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.btn-cancel {
+    background: #fee2e2;
+    color: #ef4444;
+    border: 1px solid #fca5a5;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-cancel:hover {
+    background: #fecaca;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #prescription-print, #prescription-print * {
+        visibility: visible;
+    }
+    #prescription-print {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 2rem;
+    }
+}
